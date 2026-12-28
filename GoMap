@@ -1,0 +1,145 @@
+
+
+<!DOCTYPE html>
+
+<html lang="fr">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>GoMap - Le GPS collectif</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#080d18;color:white;font-family:Arial,sans-serif}
+
+header{padding:25px;font-size:30px;font-weight:bold}
+
+header span{color:#438cff}
+
+header small{display:block;font-size:11px;color:#91a0b8;letter-spacing:2px}
+
+main{padding:15px;max-width:500px;margin:auto}
+
+.map{height:350px;border-radius:22px;background:#17283a;position:relative;overflow:hidden;border:1px solid #34445d}
+
+.road{position:absolute;background:#50617a;height:9px;width:130%;top:48%;left:-10%;transform:rotate(-25deg)}
+
+.road2{position:absolute;background:#50617a;height:8px;width:130%;top:70%;left:-10%;transform:rotate(30deg)}
+
+.pin{position:absolute;width:18px;height:18px;border-radius:50%;background:#3889ff;border:3px solid white;box-shadow:0 0 0 7px #3889ff44}
+
+.one{top:45%;left:48%}
+
+.two{top:25%;left:70%;background:#21c99a}
+
+.three{top:70%;left:25%;background:#ffb84a}
+
+.label{position:absolute;top:15px;left:15px;background:#080d18;padding:10px 15px;border-radius:20px;font-size:12px}
+
+h2{font-size:20px;margin-top:25px}
+
+.card{background:#111a2b;border:1px solid #25334a;border-radius:18px;padding:18px;margin:12px 0}
+
+button{border:0;border-radius:12px;padding:15px;background:#287bff;color:white;font-weight:bold;font-size:14px;width:100%;margin-top:10px}
+
+button.alt{background:#26364d}
+
+nav{position:fixed;bottom:0;left:0;right:0;background:#111a2b;padding:17px;display:flex;justify-content:space-around;color:#91a0b8}
+
+footer{height:80px}
+
+</style>
+
+</head>
+
+<body>
+
+<header>Go<span>Map</span><small>LE GPS COLLECTIF</small></header>
+
+<main>
+
+<div class="map">
+
+<div class="road"></div>
+
+<div class="road2"></div>
+
+<div class="label">⌖ Ma position · 3 membres</div>
+
+<div class="pin one"></div>
+
+<div class="pin two"></div>
+
+<div class="pin three"></div>
+
+</div>
+
+<h2>Mon groupe</h2>
+
+<div class="card">
+
+<strong>Sortie entre amis 👥</strong>
+
+<p>● Moi　 ● Alex　 ● Sarah</p>
+
+<button onclick="createGroup()">＋ Créer un groupe</button>
+
+<button class="alt" onclick="joinGroup()">Rejoindre un groupe</button>
+
+</div>
+
+<div class="card">
+
+<strong>Prêt à partir ? 🧭</strong>
+
+<p style="color:#91a0b8">Choisissez une destination ensemble.</p>
+
+<button onclick="alert('La navigation sera ajoutée prochainement !')">Choisir un trajet</button>
+
+</div>
+
+<footer></footer>
+
+</main>
+
+<nav>
+
+<span>⌖ Carte</span>
+
+<span>♧ Groupes</span>
+
+<span>➤ Trajet</span>
+
+<span>⚙ Réglages</span>
+
+</nav>
+
+<script>
+
+function createGroup(){
+
+let name=prompt("Nom de ton groupe ?");
+
+if(name) alert("Groupe "+name+" créé dans cette maquette !");
+
+}
+
+function joinGroup(){
+
+let code=prompt("Code du groupe ?");
+
+if(code) alert("Code saisi : "+code);
+
+}
+
+</script>
+
+</body>
+
+</html>
