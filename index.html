@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06101f">
+<title>GoMap — Le GPS collectif</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--blue:#078cff;--deep:#06101f;--panel:rgba(5,16,32,.94)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--deep);color:#fff;overflow:hidden}
+#map{position:absolute;inset:0;background:#101e31;z-index:0}
+.leaflet-control-attribution{font-size:8px!important;background:#071321cc!important;color:#9bb0c9!important}
+.leaflet-control-attribution a{color:#63adff!important}.leaflet-control-zoom{display:none}
+.leaflet-tile{filter:brightness(.72) saturate(.72) hue-rotate(165deg) contrast(1.08)}
+.top-search{position:absolute;z-index:500;top:calc(env(safe-area-inset-top) + 12px);left:18px;right:18px;height:66px;border:2px solid #168eea;border-radius:38px;background:rgba(4,14,29,.96);box-shadow:0 0 18px #078cff44;display:flex;align-items:center;padding:0 5px 0 19px;gap:14px}
+.search-icon{font-size:27px;color:#0aa6ff;line-height:1}.top-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:white;font-size:17px}
+.top-search input::placeholder{color:#aab7ca;opacity:1}
+.go-btn{width:54px;height:54px;flex:0 0 54px;border:0;border-radius:50%;background:linear-gradient(145deg,#149eff,#075bdc);color:white;font-size:26px;box-shadow:0 0 15px #078cff66}
+.map-actions{position:absolute;z-index:500;right:17px;top:36%;display:flex;flex-direction:column;gap:12px}
+.map-btn{width:54px;height:54px;border:1px solid #28415f;border-radius:50%;background:rgba(4,15,31,.94);color:#eaf4ff;font-size:24px;box-shadow:0 5px 17px #0008;display:grid;place-items:center}
+.map-btn.primary{border:2px solid #069cff;color:#18aaff;box-shadow:0 0 15px #078cff66}
+.you-marker{width:54px;height:54px;border-radius:50%;background:#078cff;color:#fff;border:4px solid #bceaff;display:grid;place-items:center;font-size:25px;box-shadow:0 0 0 9px #078cff44,0 0 24px #078cff}
+.you-label{background:#07162a;color:white;border:1px solid #168eea;border-radius:18px;padding:4px 13px;font-size:12px;font-weight:700}
+.bottom-panel{position:absolute;z-index:510;left:14px;right:14px;bottom:calc(78px + env(safe-area-inset-bottom));min-height:112px;padding:10px 12px 12px;border:2px solid #174b79;border-radius:28px;background:var(--panel);box-shadow:0 -6px 24px #0007,0 0 16px #078cff18}
+.handle{width:42px;height:4px;border-radius:5px;background:#078cff;margin:0 auto 13px}
+.destination-row{display:flex;align-items:center;gap:10px;min-height:58px}.flag{color:#08a5ff;font-size:27px;padding:0 6px}
+.destination{flex:1;min-width:0;border:0;border-right:1px solid #1c3048;background:none;color:white;outline:0;font-size:16px}
+.destination::placeholder{color:#bdc9d8;opacity:1}
+.group-btn{height:54px;border:0;border-radius:17px;padding:0 18px;background:linear-gradient(145deg,#149eff,#075bdc);color:white;font-size:16px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:9px;box-shadow:0 5px 16px #006bdb55}
+nav{position:absolute;z-index:600;left:0;right:0;bottom:0;height:calc(78px + env(safe-area-inset-bottom));padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);display:flex;justify-content:space-around;align-items:center;background:rgba(3,12,25,.98);border-top:1px solid #183858}
+nav button{position:relative;min-width:65px;background:none;border:0;color:#aab8ca;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:5px}
+nav button b{font-size:24px;font-weight:500;line-height:1}nav button.active{color:#08a9ff}
+nav button.active:after{content:"";position:absolute;bottom:-12px;width:46px;height:3px;border-radius:4px;background:#08a9ff;box-shadow:0 0 10px #08a9ff}
+.settings-overlay{position:absolute;z-index:900;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+.settings-card{width:100%;max-width:560px;background:#081629;border:1px solid #1b5688;border-radius:26px 26px 0 0;padding:20px 18px 22px;box-shadow:0 -10px 35px #0009}
+.settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.settings-head h2{font-size:20px;margin:0}.close-settings{background:#1b2b42;color:white;border:0;border-radius:50%;width:36px;height:36px;font-size:20px}
+.settings-sub{color:#a9b8cb;font-size:13px;margin:0 0 16px}.map-choice{width:100%;display:flex;align-items:center;gap:13px;padding:12px;margin:9px 0;border-radius:16px;border:1px solid #29415d;background:#0d2038;color:white;text-align:left}.map-choice.selected{border:2px solid #078cff;background:#102b49}.map-preview{width:72px;height:54px;border-radius:10px;flex:0 0 72px;background-size:cover;background-position:center}.map-preview.dark{background:linear-gradient(135deg,#07111f,#233b50 50%,#080f1c)}.map-preview.light{background:linear-gradient(135deg,#f5f6f7,#d4dce4 50%,#fff)}.map-preview.satellite{background:linear-gradient(135deg,#183d2c,#6c7450 45%,#344b35)}.map-choice strong{display:block;font-size:15px}.map-choice small{display:block;color:#a9b8cb;font-size:12px;margin-top:3px}.choice-check{margin-left:auto;color:#25a8ff;font-size:20px}
+.toast{position:absolute;z-index:800;left:50%;bottom:calc(165px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#08182b;border:1px solid #167ac0;border-radius:14px;padding:11px 15px;color:#e8f4ff;font-size:13px;max-width:85%;text-align:center;display:none}
+@media(min-width:700px){.top-search{max-width:680px;left:50%;transform:translateX(-50%)}.bottom-panel{max-width:680px;left:50%;right:auto;width:calc(100% - 36px);transform:translateX(-50%)}nav{height:78px;padding-bottom:8px}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="top-search">
+ <span class="search-icon">⌕</span>
+ <input id="destinationSearch" type="search" placeholder="Où allez-vous ?" aria-label="Où allez-vous ?">
+ <button class="go-btn" onclick="searchDestination()" aria-label="Rechercher">➤</button>
+</div>
+<div class="map-actions">
+ <button class="map-btn" onclick="showToast('Les couches de carte seront disponibles dans une prochaine version.')" aria-label="Couches">▱</button>
+ <button class="map-btn primary" onclick="locate()" aria-label="Ma position">◎</button>
+ <button class="map-btn" onclick="showToast('La boussole sera disponible avec la navigation.')" aria-label="Boussole">◈</button>
+ <button class="map-btn" onclick="showToast('Les alertes radars fixes seront ajoutées en option.')" aria-label="Alertes">♧</button>
+ <button class="map-btn" onclick="showToast('Les lieux autour de vous seront bientôt affichés.')" aria-label="Lieux">⌖</button>
+</div>
+<section class="bottom-panel">
+ <div class="handle"></div>
+ <div class="destination-row">
+  <span class="flag">⚑</span>
+  <input class="destination" id="destinationBottom" placeholder="Choisissez une destination" aria-label="Choisissez une destination" onkeydown="if(event.key==='Enter')searchDestination()">
+  <button class="group-btn" onclick="openGroup()">♧ <span>Groupe</span></button>
+ </div>
+</section>
+<div class="settings-overlay" id="settingsOverlay" onclick="if(event.target===this)closeSettings()">
+ <section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="settings-head"><h2 id="settingsTitle">Apparence de la carte</h2><button class="close-settings" onclick="closeSettings()" aria-label="Fermer">×</button></div>
+  <p class="settings-sub">Choisissez votre fond de carte. Votre choix sera conservé pour la prochaine ouverture.</p>
+  <button class="map-choice" data-style="dark" onclick="chooseMapStyle('dark')"><span class="map-preview dark"></span><span><strong>Carte sombre</strong><small>Bleu nuit, idéale la nuit</small></span><span class="choice-check"></span></button>
+  <button class="map-choice" data-style="light" onclick="chooseMapStyle('light')"><span class="map-preview light"></span><span><strong>Carte claire</strong><small>Style classique et lumineux</small></span><span class="choice-check"></span></button>
+  <button class="map-choice" data-style="satellite" onclick="chooseMapStyle('satellite')"><span class="map-preview satellite"></span><span><strong>Vue satellite</strong><small>Images aériennes</small></span><span class="choice-check"></span></button>
+ </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<nav>
+ <button class="active" onclick="setTab(this,'Carte')"><b>●</b>Carte</button>
+ <button onclick="setTab(this,'Groupe');openGroup()"><b>♧</b>Groupe</button>
+ <button onclick="setTab(this,'Historique');showToast('Votre historique de trajets apparaîtra ici.')"><b>◷</b>Historique</button>
+ <button onclick="setTab(this,'Paramètres');openSettings()"><b>⚙</b>Paramètres</button>
+</nav>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let map,meMarker,currentTiles;
+const mapStyles={
+ dark:{url:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',options:{maxZoom:20,attribution:'© OpenStreetMap © CARTO'}},
+ light:{url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',options:{maxZoom:20,attribution:'© OpenStreetMap © CARTO'}},
+ satellite:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',options:{maxZoom:19,attribution:'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics'}}
+};
+function getSavedMapStyle(){try{return localStorage.getItem('gomap-map-style')||'dark'}catch(e){return 'dark'}}
+function applyMapStyle(style){
+ if(!map||!mapStyles[style])return;
+ if(currentTiles)map.removeLayer(currentTiles);
+ currentTiles=L.tileLayer(mapStyles[style].url,mapStyles[style].options).addTo(map);
+ try{localStorage.setItem('gomap-map-style',style)}catch(e){}
+ document.querySelectorAll('.map-choice').forEach(button=>{
+  const selected=button.dataset.style===style;
+  button.classList.toggle('selected',selected);
+  button.querySelector('.choice-check').textContent=selected?'✓':'';
+ });
+}
+if(window.L){
+ map=L.map('map',{zoomControl:false,attributionControl:true}).setView([46.6,2.4],6);
+ applyMapStyle(getSavedMapStyle());
+}
+function locate(){
+ if(!navigator.geolocation){showToast('La géolocalisation n’est pas disponible sur cet appareil.');return}
+ navigator.geolocation.getCurrentPosition(p=>{
+  const ll=[p.coords.latitude,p.coords.longitude];
+  if(map){map.setView(ll,16);if(meMarker)map.removeLayer(meMarker);meMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="you-marker">➤</div><div class="you-label">Vous</div>',iconSize:[54,78],iconAnchor:[27,27]})}).addTo(map)}
+ },()=>showToast('Autorisez la localisation dans les réglages de votre navigateur.'),{enableHighAccuracy:true,timeout:12000});
+}
+function showToast(message){const el=document.getElementById('toast');el.textContent=message;el.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',2800)}
+function searchDestination(){const a=document.getElementById('destinationSearch').value.trim();const b=document.getElementById('destinationBottom').value.trim();const value=a||b;if(!value){showToast('Saisissez une destination pour commencer.');return}showToast('Recherche d’itinéraire pour « '+value+' » : le calcul de trajet reste à connecter.')}
+function openGroup(){const choice=prompt('Groupe GoMap\n\nTape 1 pour créer un groupe\nTape 2 pour rejoindre un groupe');if(choice==='1'){const name=prompt('Nom de ton groupe ?');if(name)showToast('Groupe « '+name+' » : création à connecter.')}else if(choice==='2'){const code=prompt('Code du groupe ?');if(code)showToast('Code « '+code+' » : rejoindre un groupe à connecter.')}}
+function chooseMapStyle(style){applyMapStyle(style);showToast('Fond de carte modifié.')}
+function openSettings(){document.getElementById('settingsOverlay').style.display='flex';applyMapStyle(getSavedMapStyle())}
+function closeSettings(){document.getElementById('settingsOverlay').style.display='none'}
+function setTab(button,name){document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));button.classList.add('active');if(name==='Carte'&&map)setTimeout(()=>map.invalidateSize(),100)}
+</script>
+</body>
+</html>
