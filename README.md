@@ -1,2 +1,2 @@
-# GoMap
+index.html
 Le GPS collectif 
