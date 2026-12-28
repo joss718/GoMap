@@ -1,775 +1,519 @@
 <!DOCTYPE html>
-
 <html lang="fr">
-
 <head>
-
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-
 <meta name="theme-color" content="#06101f">
-
 <title>Gomap — Le GPS collectif</title>
-
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
 <style>
-
 :root{--blue:#078cff;--deep:#06101f;--panel:rgba(5,16,32,.96)}
-
 *{box-sizing:border-box}
-
 html,body{height:100%;margin:0}
-
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--deep);color:#fff;overflow:hidden}
-
 #map{position:absolute;inset:0;background:#101e31;z-index:0}
-
 .leaflet-control-attribution{font-size:8px!important;background:#071321cc!important;color:#9bb0c9!important}
-
 .leaflet-control-attribution a{color:#63adff!important}
-
 .leaflet-control-zoom{display:none}
-
 .top-search{position:absolute;z-index:500;top:calc(env(safe-area-inset-top) + 12px);left:18px;right:18px;height:66px;border:2px solid #168eea;border-radius:38px;background:rgba(4,14,29,.96);box-shadow:0 0 18px #078cff44;display:flex;align-items:center;padding:0 5px 0 19px;gap:14px}
-
 .search-icon{font-size:27px;color:#0aa6ff}
-
 .top-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:white;font-size:17px}
-
 .top-search input::placeholder{color:#aab7ca;opacity:1}
-
 .go-btn{width:54px;height:54px;flex:0 0 54px;border:0;border-radius:50%;background:linear-gradient(145deg,#149eff,#075bdc);color:white;font-size:26px}
-
 .search-results{position:absolute;z-index:800;top:calc(env(safe-area-inset-top) + 86px);left:18px;right:18px;max-width:680px;margin:auto;background:#081629;border:1px solid #168eea;border-radius:18px;overflow:hidden;display:none;box-shadow:0 8px 25px #0009}
-
 .search-result{display:block;width:100%;padding:15px;background:transparent;border:0;border-bottom:1px solid #263b55;color:white;text-align:left;font-size:15px}
-
 .search-result small{display:block;color:#9fb2c9;margin-top:5px}
-
 .map-actions{position:absolute;z-index:500;right:17px;top:36%;display:flex;flex-direction:column;gap:12px}
-
 .map-btn{width:54px;height:54px;border:1px solid #28415f;border-radius:50%;background:rgba(4,15,31,.94);color:#eaf4ff;font-size:24px;box-shadow:0 5px 17px #0008;display:grid;place-items:center}
-
 .map-btn.primary{border:2px solid #069cff;color:#18aaff}
-
 .you-marker{width:54px;height:54px;border-radius:50%;background:#078cff;color:#fff;border:4px solid #bceaff;display:grid;place-items:center;font-size:25px;box-shadow:0 0 0 9px #078cff44,0 0 24px #078cff}
-
 .you-label{background:#07162a;color:white;border:1px solid #168eea;border-radius:18px;padding:4px 13px;font-size:12px;font-weight:700}
-
 .bottom-panel{position:absolute;z-index:510;left:14px;right:14px;bottom:calc(78px + env(safe-area-inset-bottom));min-height:112px;padding:10px 12px 12px;border:2px solid #174b79;border-radius:28px;background:var(--panel);box-shadow:0 -6px 24px #0007}
-
 .handle{width:42px;height:4px;border-radius:5px;background:#078cff;margin:0 auto 13px}
-
 .destination-row{display:flex;align-items:center;gap:10px;min-height:58px}
-
 .flag{color:#08a5ff;font-size:27px;padding:0 6px}
-
 .destination{flex:1;min-width:0;border:0;border-right:1px solid #1c3048;background:none;color:white;outline:0;font-size:15px}
-
 .destination::placeholder{color:#bdc9d8;opacity:1}
-
 .group-btn{height:54px;border:0;border-radius:17px;padding:0 18px;background:linear-gradient(145deg,#149eff,#075bdc);color:white;font-size:16px;font-weight:700;white-space:nowrap}
-
 nav{position:absolute;z-index:600;left:0;right:0;bottom:0;height:calc(78px + env(safe-area-inset-bottom));padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);display:flex;justify-content:space-around;align-items:center;background:rgba(3,12,25,.98);border-top:1px solid #183858}
-
 nav button{min-width:65px;background:none;border:0;color:#aab8ca;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:5px}
-
 nav button b{font-size:24px;font-weight:500;line-height:1}
-
 nav button.active{color:#08a9ff}
-
 nav button.active:after{content:"";width:46px;height:3px;border-radius:4px;background:#08a9ff}
-
 .settings-overlay{position:absolute;z-index:900;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
-
 .settings-card{width:100%;max-width:560px;max-height:82vh;overflow:auto;background:#081629;border:1px solid #1b5688;border-radius:26px 26px 0 0;padding:20px 18px 22px}
-
 .settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-
 .settings-head h2{font-size:20px;margin:0}
-
 .close-settings{background:#1b2b42;color:white;border:0;border-radius:50%;width:36px;height:36px;font-size:20px}
-
 .settings-sub{color:#a9b8cb;font-size:13px;margin:0 0 16px;line-height:1.45}
-
 .map-choice{width:100%;display:flex;align-items:center;gap:13px;padding:12px;margin:9px 0;border-radius:16px;border:1px solid #29415d;background:#0d2038;color:white;text-align:left}
-
 .map-choice.selected{border:2px solid #078cff;background:#102b49}
-
 .map-preview{width:72px;height:54px;border-radius:10px;flex:0 0 72px}
-
 .map-preview.dark{background:linear-gradient(135deg,#07111f,#233b50 50%,#080f1c)}
-
 .map-preview.light{background:linear-gradient(135deg,#f5f6f7,#d4dce4 50%,#fff)}
-
 .map-preview.satellite{background:linear-gradient(135deg,#183d2c,#6c7450 45%,#344b35)}
-
 .map-choice strong{display:block;font-size:15px}
-
 .map-choice small{display:block;color:#a9b8cb;font-size:12px;margin-top:3px}
-
 .choice-check{margin-left:auto;color:#25a8ff;font-size:20px}
-
 .key-input{width:100%;padding:13px;border-radius:12px;border:1px solid #36516f;background:#07101e;color:white;font-size:15px;margin:5px 0 9px}
-
 .action-btn{width:100%;padding:13px;border:0;border-radius:13px;background:#087fe0;color:white;font-weight:700;font-size:15px;margin:5px 0 12px}
-
 .toggle-row{display:flex;align-items:center;gap:10px;margin:13px 0;color:#eaf4ff;font-size:14px}
-
 .toast{position:absolute;z-index:1000;left:50%;bottom:calc(165px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#08182b;border:1px solid #167ac0;border-radius:14px;padding:11px 15px;color:#e8f4ff;font-size:13px;max-width:88%;text-align:center;display:none}
-
 @media(min-width:700px){
-
 .top-search{max-width:680px;left:50%;transform:translateX(-50%)}
-
 .search-results{left:50%;transform:translateX(-50%)}
-
 .bottom-panel{max-width:680px;left:50%;right:auto;width:calc(100% - 36px);transform:translateX(-50%)}
-
 nav{height:78px;padding-bottom:8px}
-
 }
-
 </style>
-
 </head>
-
 <body>
 
 <div id="map"></div>
 
 <div class="top-search">
-
 <span class="search-icon">⌕</span>
-
 <input id="destinationSearch" type="search" placeholder="Où allez-vous ?" aria-label="Où allez-vous ?" onkeydown="if(event.key==='Enter')searchDestination()">
-
 <button class="go-btn" onclick="searchDestination()">➤</button>
-
 </div>
 
 <div id="searchResults" class="search-results"></div>
 
 <div class="map-actions">
-
 <button class="map-btn" onclick="openSettings()">▱</button>
-
 <button class="map-btn primary" onclick="locate()">◎</button>
-
 <button class="map-btn" onclick="showToast('La boussole sera ajoutée avec la navigation.')">◈</button>
-
 <button class="map-btn" onclick="showToast('Les alertes radars fixes seront ajoutées en option.')">♧</button>
-
 </div>
 
 <section class="bottom-panel">
-
 <div class="handle"></div>
-
 <div class="destination-row">
-
 <span class="flag">⚑</span>
-
 <input class="destination" id="destinationBottom" placeholder="Choisissez une destination" onkeydown="if(event.key==='Enter')searchDestination()">
-
 <button class="group-btn" onclick="openGroup()">♧ Groupe</button>
-
 </div>
-
 </section>
 
 <div class="settings-overlay" id="settingsOverlay" onclick="if(event.target===this)closeSettings()">
-
 <section class="settings-card">
-
 <div class="settings-head">
-
 <h2>Paramètres de la carte</h2>
-
 <button class="close-settings" onclick="closeSettings()">×</button>
-
 </div>
-
 <p class="settings-sub">Choisissez votre fond de carte.</p>
 
 <button class="map-choice" data-style="dark" onclick="chooseMapStyle('dark')">
-
 <span class="map-preview dark"></span>
-
 <span><strong>Carte sombre</strong><small>Bleu nuit</small></span>
-
 <span class="choice-check"></span>
-
 </button>
 
 <button class="map-choice" data-style="light" onclick="chooseMapStyle('light')">
-
 <span class="map-preview light"></span>
-
 <span><strong>Carte claire</strong><small>Style lumineux</small></span>
-
 <span class="choice-check"></span>
-
 </button>
 
 <button class="map-choice" data-style="satellite" onclick="chooseMapStyle('satellite')">
-
 <span class="map-preview satellite"></span>
-
 <span><strong>Vue satellite</strong><small>Images aériennes</small></span>
-
 <span class="choice-check"></span>
-
 </button>
 
 <div style="border-top:1px solid #29415d;margin-top:16px;padding-top:15px">
-
 <h3>Circulation TomTom</h3>
-
 <p class="settings-sub">Saisissez votre clé TomTom ici. Ne partagez pas cette clé.</p>
-
 <input id="tomtomKey" class="key-input" type="password" placeholder="Clé API TomTom">
-
 <button class="action-btn" onclick="saveTomTomKey()">Enregistrer la clé TomTom</button>
-
 <label class="toggle-row">
-
 <input id="trafficFlowToggle" type="checkbox" onchange="toggleTraffic('flow',this.checked)">
-
 Trafic en direct (vert / orange / rouge)
-
 </label>
-
 <label class="toggle-row">
-
 <input id="trafficIncidentsToggle" type="checkbox" onchange="toggleTraffic('incidents',this.checked)">
-
 Incidents et perturbations
-
 </label>
-
 <p class="settings-sub">Sur GitHub Pages, la clé est utilisée par le navigateur et peut être visible dans les requêtes réseau. La restriction de domaine TomTom est importante.</p>
-
 </div>
-
 </section>
-
 </div>
 
 <div class="toast" id="toast"></div>
 
 <nav>
-
 <button class="active" onclick="setTab(this,'Carte')"><b>●</b>Carte</button>
-
 <button onclick="setTab(this,'Groupe');openGroup()"><b>♧</b>Groupe</button>
-
 <button onclick="setTab(this,'Historique');showToast('L’historique sera ajouté dans une prochaine version.')"><b>◷</b>Historique</button>
-
 <button onclick="setTab(this,'Paramètres');openSettings()"><b>⚙</b>Paramètres</button>
-
 </nav>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
 <script>
-
 let map,meMarker,accuracyCircle,trackingId=null,firstGpsFix=true;
-
 let trafficFlowLayer=null,trafficIncidentsLayer=null,destinationMarker=null;
+let routeLine=null,pendingRoute=null;
 
 const mapStyles={
-
 dark:{
-
 url:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-
 options:{maxZoom:20,attribution:'© OpenStreetMap © CARTO'}
-
 },
-
 light:{
-
 url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-
 options:{maxZoom:20,attribution:'© OpenStreetMap © CARTO'}
-
 },
-
 satellite:{
-
 url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-
 options:{maxZoom:19,attribution:'Tiles © Esri'}
-
 }
-
 };
 
 function getSavedMapStyle(){
-
 try{return localStorage.getItem('gomap-map-style')||'dark'}
-
 catch(e){return 'dark'}
-
 }
 
 function applyMapStyle(style){
-
 if(!map||!mapStyles[style])return;
-
 if(map.baseLayer)map.removeLayer(map.baseLayer);
-
 map.baseLayer=L.tileLayer(mapStyles[style].url,mapStyles[style].options).addTo(map);
-
 try{localStorage.setItem('gomap-map-style',style)}catch(e){}
-
 document.querySelectorAll('.map-choice[data-style]').forEach(button=>{
-
 const selected=button.dataset.style===style;
-
 button.classList.toggle('selected',selected);
-
 button.querySelector('.choice-check').textContent=selected?'✓':'';
-
 });
-
 updateTrafficStyle();
-
 }
 
 if(window.L){
-
 map=L.map('map',{zoomControl:false,attributionControl:true}).setView([46.6,2.4],6);
-
 applyMapStyle(getSavedMapStyle());
-
 }
 
 function locate(){
-
 if(!navigator.geolocation){
-
 showToast('La géolocalisation n’est pas disponible.');
-
 return;
-
 }
-
 if(!window.isSecureContext){
-
 showToast('Le GPS nécessite une connexion HTTPS.');
-
 return;
-
 }
-
 if(trackingId!==null){
-
 if(meMarker&&map)map.setView(meMarker.getLatLng(),16);
-
-showToast('Suivi GPS déjà actif.');
-
-return;
-
+if(pendingRoute&&meMarker){
+const route=pendingRoute;
+pendingRoute=null;
+startRoute(route.lat,route.lon,route.name);
 }
-
+showToast('Suivi GPS déjà actif.');
+return;
+}
 showToast('Recherche de votre position GPS…');
 
 trackingId=navigator.geolocation.watchPosition(p=>{
-
 const ll=[p.coords.latitude,p.coords.longitude];
 
 if(map){
-
 if(!meMarker){
-
 meMarker=L.marker(ll,{
-
 icon:L.divIcon({
-
 className:'',
-
 html:'<div class="you-marker">➤</div><div class="you-label">Vous</div>',
-
 iconSize:[54,78],
-
 iconAnchor:[27,27]
-
 })
-
 }).addTo(map);
-
 }else{
-
 meMarker.setLatLng(ll);
-
 }
 
 if(accuracyCircle)map.removeLayer(accuracyCircle);
-
 accuracyCircle=L.circle(ll,{
-
 radius:Math.max(10,p.coords.accuracy||25),
-
 color:'#168eea',
-
 weight:1,
-
 fillColor:'#168eea',
-
 fillOpacity:.08
-
 }).addTo(map);
 
 if(firstGpsFix){
-
 map.setView(ll,16);
-
 firstGpsFix=false;
-
 }
 
+if(pendingRoute){
+const route=pendingRoute;
+pendingRoute=null;
+startRoute(route.lat,route.lon,route.name);
+}
 }
 
 showToast('GPS actif · précision ±'+Math.round(p.coords.accuracy)+' m');
 
 },err=>{
-
 trackingId=null;
-
 showToast(err.code===1?'Autorisez la localisation dans les réglages de votre iPhone.':err.code===2?'Position GPS indisponible pour le moment.':'Le GPS met trop de temps à répondre.');
-
 },{
-
 enableHighAccuracy:true,
-
 maximumAge:2000,
-
 timeout:20000
-
 });
+}
 
+function startRoute(destinationLat,destinationLon,destinationName){
+if(!meMarker){
+pendingRoute={lat:destinationLat,lon:destinationLon,name:destinationName};
+locate();
+return;
+}
+
+const start=meMarker.getLatLng();
+const end=L.latLng(destinationLat,destinationLon);
+
+showToast('Calcul de votre itinéraire…');
+
+const url='https://router.project-osrm.org/route/v1/driving/'+
+start.lng+','+start.lat+';'+destinationLon+','+destinationLat+
+'?overview=full&geometries=geojson&steps=true';
+
+fetch(url)
+.then(response=>{
+if(!response.ok)throw new Error('Erreur itinéraire');
+return response.json();
+})
+.then(data=>{
+if(!data.routes||!data.routes.length){
+throw new Error('Aucun itinéraire trouvé');
+}
+
+const route=data.routes[0];
+
+if(routeLine)map.removeLayer(routeLine);
+
+routeLine=L.geoJSON(route.geometry,{
+style:{
+color:'#078cff',
+weight:7,
+opacity:.9,
+lineCap:'round',
+lineJoin:'round'
+}
+}).addTo(map);
+
+const bounds=L.latLngBounds(start,end);
+routeLine.getLayers().forEach(layer=>{
+if(layer.getBounds)bounds.extend(layer.getBounds());
+});
+map.fitBounds(bounds,{padding:[55,100]});
+
+const km=(route.distance/1000).toFixed(1);
+const minutes=Math.round(route.duration/60);
+const duration=minutes>=60
+?Math.floor(minutes/60)+' h '+(minutes%60)+' min'
+:minutes+' min';
+
+showToast('Itinéraire calculé : '+km+' km · environ '+duration);
+})
+.catch(error=>{
+console.error(error);
+showToast('Impossible de calculer l’itinéraire. Réessayez.');
+});
 }
 
 function getTomTomKey(){
-
 try{return localStorage.getItem('gomap-tomtom-key')||''}
-
 catch(e){return ''}
-
 }
 
 function saveTomTomKey(){
-
 const key=document.getElementById('tomtomKey').value.trim();
-
 if(!key){
-
 showToast('Saisissez votre clé API TomTom.');
-
 return;
-
 }
-
 try{
-
 localStorage.setItem('gomap-tomtom-key',key);
-
 showToast('Clé enregistrée sur cet appareil.');
-
 }catch(e){
-
 showToast('Impossible de conserver la clé.');
-
 }
-
 }
 
 function trafficTileUrl(kind){
-
 const key=getTomTomKey();
-
 if(!key)return null;
-
 const style=getSavedMapStyle()==='dark'?'dark':'light';
-
 const endpoint=kind==='flow'?'flow/raster/tile':'incidents/raster/tile';
-
 return 'https://api.tomtom.com/maps/orbis/traffic/'+endpoint+'/{z}/{x}/{y}?apiVersion=2&key='+encodeURIComponent(key)+'&style='+style+'&tileSize=256';
-
 }
 
 function toggleTraffic(kind,enabled){
-
 const key=getTomTomKey();
-
 if(enabled&&!key){
-
 showToast('Enregistrez d’abord votre clé TomTom.');
-
 const el=document.getElementById(kind==='flow'?'trafficFlowToggle':'trafficIncidentsToggle');
-
 if(el)el.checked=false;
-
 return;
-
 }
-
 const old=kind==='flow'?trafficFlowLayer:trafficIncidentsLayer;
-
 if(old&&map){
-
 map.removeLayer(old);
-
 if(kind==='flow')trafficFlowLayer=null;
-
 else trafficIncidentsLayer=null;
-
 }
-
 if(enabled&&map){
-
 const layer=L.tileLayer(trafficTileUrl(kind),{
-
 tileSize:256,
-
 opacity:.9,
-
 maxZoom:22,
-
 attribution:'© TomTom Traffic'
-
 });
-
 layer.addTo(map);
-
 if(kind==='flow')trafficFlowLayer=layer;
-
 else trafficIncidentsLayer=layer;
-
 showToast('Couche TomTom activée.');
-
 }else{
-
 showToast('Couche désactivée.');
-
 }
-
 }
 
 function updateTrafficStyle(){
-
 [trafficFlowLayer,trafficIncidentsLayer].forEach(layer=>{
-
 if(layer&&map){
-
 const kind=layer===trafficFlowLayer?'flow':'incidents';
-
 map.removeLayer(layer);
-
 const fresh=L.tileLayer(trafficTileUrl(kind),{
-
 tileSize:256,
-
 opacity:.9,
-
 maxZoom:22,
-
 attribution:'© TomTom Traffic'
-
 }).addTo(map);
-
 if(kind==='flow')trafficFlowLayer=fresh;
-
 else trafficIncidentsLayer=fresh;
-
 }
-
 });
-
 }
 
 function showToast(message){
-
 const el=document.getElementById('toast');
-
 el.textContent=message;
-
 el.style.display='block';
-
 clearTimeout(window.toastTimer);
-
-window.toastTimer=setTimeout(()=>el.style.display='none',3200);
-
+window.toastTimer=setTimeout(()=>el.style.display='none',4000);
 }
 
 async function searchDestination(){
-
 const a=document.getElementById('destinationSearch').value.trim();
-
 const b=document.getElementById('destinationBottom').value.trim();
-
 const value=a||b;
 
 if(!value){
-
 showToast('Saisissez une destination.');
-
 return;
-
 }
 
 const key=getTomTomKey();
-
 if(!key){
-
 showToast('Ajoutez votre clé TomTom dans les paramètres.');
-
 return;
-
 }
 
 const results=document.getElementById('searchResults');
-
 results.style.display='block';
-
 results.innerHTML='<div class="search-result">Recherche en cours…</div>';
 
 try{
-
 const url='https://api.tomtom.com/search/2/search/'+
-
 encodeURIComponent(value)+
-
 '.json?key='+encodeURIComponent(key)+
-
 '&countrySet=FR&language=fr-FR&limit=7&typeahead=false';
 
 const response=await fetch(url);
-
 if(!response.ok)throw new Error('TomTom '+response.status);
 
 const data=await response.json();
-
 results.innerHTML='';
 
 if(!data.results||data.results.length===0){
-
 results.innerHTML='<div class="search-result">Aucun résultat trouvé.</div>';
-
 return;
-
 }
 
 data.results.forEach(place=>{
-
 const button=document.createElement('button');
-
 button.className='search-result';
 
 const name=place.poi?.name||place.address?.freeformAddress||'Destination';
-
 const address=place.address?.freeformAddress||'';
 
 button.textContent=name;
 
 const small=document.createElement('small');
-
 small.textContent=address;
-
 button.appendChild(small);
 
 button.onclick=()=>{
-
 const lat=place.position.lat;
-
 const lon=place.position.lon;
 
 document.getElementById('destinationSearch').value=name;
-
 document.getElementById('destinationBottom').value=name;
 
 if(destinationMarker)map.removeLayer(destinationMarker);
 
 destinationMarker=L.marker([lat,lon]).addTo(map);
-
 destinationMarker.bindPopup(name).openPopup();
-
-map.setView([lat,lon],15);
 
 results.style.display='none';
 
-showToast('Destination sélectionnée.');
-
+if(meMarker){
+startRoute(lat,lon,name);
+}else{
+pendingRoute={lat:lat,lon:lon,name:name};
+locate();
+}
 };
 
 results.appendChild(button);
-
 });
 
 }catch(error){
-
 results.innerHTML='';
-
 showToast(
-
 error.message==='TomTom 403'
-
 ?'Activez l’API Search TomTom pour votre clé.'
-
 :'Impossible de rechercher. Vérifiez votre connexion et votre clé TomTom.'
-
 );
-
 }
-
 }
 
 function openGroup(){
-
 showToast('Le partage de position entre membres nécessite encore le serveur de groupe.');
-
 }
 
 function chooseMapStyle(style){
-
 applyMapStyle(style);
-
 showToast('Fond de carte modifié.');
-
 }
 
 function openSettings(){
-
 document.getElementById('settingsOverlay').style.display='flex';
-
 applyMapStyle(getSavedMapStyle());
-
 document.getElementById('tomtomKey').value=getTomTomKey();
-
 }
 
 function closeSettings(){
-
 document.getElementById('settingsOverlay').style.display='none';
-
 }
 
 function setTab(button,name){
-
 document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
-
 button.classList.add('active');
-
 if(name==='Carte'&&map)setTimeout(()=>map.invalidateSize(),100);
-
 }
-
 </script>
-
 </body>
-
 </html>
