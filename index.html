@@ -42,6 +42,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;ba
 
 .go-btn{width:54px;height:54px;flex:0 0 54px;border:0;border-radius:50%;background:linear-gradient(145deg,#149eff,#075bdc);color:white;font-size:26px}
 
+.search-results{position:absolute;z-index:800;top:calc(env(safe-area-inset-top) + 86px);left:18px;right:18px;max-width:680px;margin:auto;background:#081629;border:1px solid #168eea;border-radius:18px;overflow:hidden;display:none;box-shadow:0 8px 25px #0009}
+
+.search-result{display:block;width:100%;padding:15px;background:transparent;border:0;border-bottom:1px solid #263b55;color:white;text-align:left;font-size:15px}
+
+.search-result small{display:block;color:#9fb2c9;margin-top:5px}
+
 .map-actions{position:absolute;z-index:500;right:17px;top:36%;display:flex;flex-direction:column;gap:12px}
 
 .map-btn{width:54px;height:54px;border:1px solid #28415f;border-radius:50%;background:rgba(4,15,31,.94);color:#eaf4ff;font-size:24px;box-shadow:0 5px 17px #0008;display:grid;place-items:center}
@@ -118,6 +124,8 @@ nav button.active:after{content:"";width:46px;height:3px;border-radius:4px;backg
 
 .top-search{max-width:680px;left:50%;transform:translateX(-50%)}
 
+.search-results{left:50%;transform:translateX(-50%)}
+
 .bottom-panel{max-width:680px;left:50%;right:auto;width:calc(100% - 36px);transform:translateX(-50%)}
 
 nav{height:78px;padding-bottom:8px}
@@ -136,11 +144,13 @@ nav{height:78px;padding-bottom:8px}
 
 <span class="search-icon">⌕</span>
 
-<input id="destinationSearch" type="search" placeholder="Où allez-vous ?" aria-label="Où allez-vous ?">
+<input id="destinationSearch" type="search" placeholder="Où allez-vous ?" aria-label="Où allez-vous ?" onkeydown="if(event.key==='Enter')searchDestination()">
 
 <button class="go-btn" onclick="searchDestination()">➤</button>
 
 </div>
+
+<div id="searchResults" class="search-results"></div>
 
 <div class="map-actions">
 
@@ -268,7 +278,7 @@ Incidents et perturbations
 
 let map,meMarker,accuracyCircle,trackingId=null,firstGpsFix=true;
 
-let trafficFlowLayer=null,trafficIncidentsLayer=null;
+let trafficFlowLayer=null,trafficIncidentsLayer=null,destinationMarker=null;
 
 const mapStyles={
 
@@ -596,7 +606,7 @@ window.toastTimer=setTimeout(()=>el.style.display='none',3200);
 
 }
 
-function searchDestination(){
+async function searchDestination(){
 
 const a=document.getElementById('destinationSearch').value.trim();
 
@@ -612,7 +622,109 @@ return;
 
 }
 
-showToast('La recherche et le calcul d’itinéraire restent à connecter.');
+const key=getTomTomKey();
+
+if(!key){
+
+showToast('Ajoutez votre clé TomTom dans les paramètres.');
+
+return;
+
+}
+
+const results=document.getElementById('searchResults');
+
+results.style.display='block';
+
+results.innerHTML='<div class="search-result">Recherche en cours…</div>';
+
+try{
+
+const url='https://api.tomtom.com/search/2/search/'+
+
+encodeURIComponent(value)+
+
+'.json?key='+encodeURIComponent(key)+
+
+'&countrySet=FR&language=fr-FR&limit=7&typeahead=false';
+
+const response=await fetch(url);
+
+if(!response.ok)throw new Error('TomTom '+response.status);
+
+const data=await response.json();
+
+results.innerHTML='';
+
+if(!data.results||data.results.length===0){
+
+results.innerHTML='<div class="search-result">Aucun résultat trouvé.</div>';
+
+return;
+
+}
+
+data.results.forEach(place=>{
+
+const button=document.createElement('button');
+
+button.className='search-result';
+
+const name=place.poi?.name||place.address?.freeformAddress||'Destination';
+
+const address=place.address?.freeformAddress||'';
+
+button.textContent=name;
+
+const small=document.createElement('small');
+
+small.textContent=address;
+
+button.appendChild(small);
+
+button.onclick=()=>{
+
+const lat=place.position.lat;
+
+const lon=place.position.lon;
+
+document.getElementById('destinationSearch').value=name;
+
+document.getElementById('destinationBottom').value=name;
+
+if(destinationMarker)map.removeLayer(destinationMarker);
+
+destinationMarker=L.marker([lat,lon]).addTo(map);
+
+destinationMarker.bindPopup(name).openPopup();
+
+map.setView([lat,lon],15);
+
+results.style.display='none';
+
+showToast('Destination sélectionnée.');
+
+};
+
+results.appendChild(button);
+
+});
+
+}catch(error){
+
+results.innerHTML='';
+
+showToast(
+
+error.message==='TomTom 403'
+
+?'Activez l’API Search TomTom pour votre clé.'
+
+:'Impossible de rechercher. Vérifiez votre connexion et votre clé TomTom.'
+
+);
+
+}
 
 }
 
